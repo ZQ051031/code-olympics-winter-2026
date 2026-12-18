@@ -13,12 +13,16 @@ from .schedule import MAX_COUNT, next_runs
 
 _ISO_INSTANT = re.compile(
     r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}"
-    r"(?::[0-9]{2}(?:\.[0-9]{1,6})?)?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
+    r"(?::[0-9]{2}(?:\.(?P<fraction>[0-9]{1,6}))?)?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
 )
 
 
 def _instant(text: str) -> datetime:
-    if len(text) <= 32 and _ISO_INSTANT.fullmatch(text):
+    match = _ISO_INSTANT.fullmatch(text) if len(text) <= 32 else None
+    if match:
+        if match["fraction"]:
+            start, end = match.span("fraction")
+            text = text[:start] + match["fraction"].ljust(6, "0") + text[end:]
         try:
             return datetime.fromisoformat(text[:-1] + "+00:00" if text.endswith("Z") else text)
         except ValueError:

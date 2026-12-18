@@ -53,7 +53,7 @@ class ParserTests(unittest.TestCase):
         self.assertFalse(weekdays_on_odd_days.matches_date(date(2026, 5, 3)))
         self.assertFalse(weekdays_on_odd_days.matches_date(date(2026, 5, 4)))
         even_weekdays_on_seventh = parse("0 9 7 * */2")
-        self.assertFalse(even_weekdays_on_seventh.matches_date(date(2026, 5, 7)))
+        self.assertFalse(even_weekdays_on_seventh.matches_date(date(2026, 9, 7)))
         self.assertTrue(even_weekdays_on_seventh.matches_date(date(2026, 6, 7)))
         self.assertFalse(even_weekdays_on_seventh.matches_date(date(2026, 6, 8)))
 
@@ -78,6 +78,7 @@ class ParserTests(unittest.TestCase):
         with self.assertRaisesRegex(CronParseError, "step must"):
             parse("*/" + "9" * 1000 + " * * * *")
         self.assertEqual(parse("0" * 1000 + " * * * *"), parse(expression))
+        self.assertEqual(parse("*/10000 * * * *").minute.values, (0,))
 
     def test_malformed_input_names_the_field_and_offending_token(self):
         cases = (
@@ -102,6 +103,9 @@ class ParserTests(unittest.TestCase):
             ("0 0 * JAX *", "month", "'JAX'"),
             ("0 0 * * FOO", "day-of-week", "'FOO'"),
             ("0 0 * * FRI-MON", "day-of-week", "'FRI-MON'"),
+            ("0 0 L * *", "day-of-month", "'L'"),
+            ("0 0 1W * *", "day-of-month", "'1W'"),
+            ("0 0 * * MON#2", "day-of-week", "'MON#2'"),
             ("0,,5 * * * *", "minute", "''"),
             ("0-5/2/3 * * * *", "minute", "'0-5/2/3'"),
             ("0 0 30 FEB *", "day-of-month", "'30'"),
