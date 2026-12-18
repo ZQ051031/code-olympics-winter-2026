@@ -1,9 +1,14 @@
+import io
 import json
 import subprocess
 import sys
 import unittest
+from contextlib import redirect_stdout
+from datetime import datetime, timezone
+from unittest.mock import patch
 
 from cronwise import CronParseError, explain, parse
+from cronwise.cli import main
 
 
 def _cli(*args):
@@ -40,6 +45,14 @@ class CliTests(unittest.TestCase):
             self.assert_success("next", "@hourly", "--from", "2024-12-31T19:00-05:00"),
             "2025-01-01T01:00:00+00:00\n",
         )
+
+    def test_next_without_from_starts_strictly_after_now(self):
+        now = datetime(2025, 1, 1, tzinfo=timezone.utc)
+        with patch("cronwise.cli.datetime", wraps=datetime) as clock, redirect_stdout(io.StringIO()) as out:
+            clock.now.return_value = now
+            self.assertEqual(main(["next", "@hourly"]), 0)
+        clock.now.assert_called_once_with(timezone.utc)
+        self.assertEqual(out.getvalue(), "2025-01-01T01:00:00+00:00\n")
 
     def test_next_json_distinguishes_both_overlap_offsets(self):
         output = self.assert_success("next", "30 1 * * *", "--from", "2024-11-03T04:00Z",
